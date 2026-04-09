@@ -1,0 +1,224 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PlusCircle, AlertTriangle, Trash2, Download } from "lucide-react";
+import { PlusCircle, AlertTriangle, Trash2, Download } from "lucide-react";
+// Configuración SLA
+const SLA_INVOICE_DIAS = 5;
+
+function calcularEstatus(llegada, invoice) {
+  if (!llegada) return "SIN DATOS";
+  const hoy = new Date();
+  const fechaLlegada = new Date(llegada);
+
+  if (!invoice) {
+    const diff = Math.floor((hoy - fechaLlegada) / (1000 * 60 * 60 * 24));
+    if (diff <= SLA_INVOICE_DIAS) return "EN SLA";
+    if (diff <= SLA_INVOICE_DIAS + 2) return "RIESGO";
+    return "FUERA DE SLA";
+  }
+
+  const fechaInvoice = new Date(invoice);
+  const diff = Math.floor((fechaInvoice - fechaLlegada) / (1000 * 60 * 60 * 24));
+  if (diff <= SLA_INVOICE_DIAS) return "EN SLA";
+  if (diff <= SLA_INVOICE_DIAS + 2) return "RIESGO";
+  return "FUERA DE SLA";
+}
+
+export default function ControlMaestroApp() {
+  const [embarques, setEmbarques] = useState([]);
+  const [alertas, setAlertas] = useState([]);
+  const [form, setForm] = useState({ id: "", po: "", destino: "", llegada: "", invoice: "" });
+
+
+  useEffect(() => {
+  const [form, setForm] = useState({ id: "", po: "", destino: "", llegada: "", invoice: "" });
+
+
+  useEffect(() => {
+    const nuevasAlertas = embarques
+      .filter(e => e.estatus === "RIESGO" || e.estatus === "FUERA DE SLA")
+      .filter(e => e.estatus === "RIESGO" || e.estatus === "FUERA DE SLA")
+      .map(e => ({ id: e.id, estatus: e.estatus }));
+    setAlertas(nuevasAlertas);
+  }, [embarques]);
+
+  const addEmbarque = () => {
+    if (!form.id || !form.llegada) return;
+
+    // Validación de PO duplicado
+    const poDuplicada = embarques.some(e => e.po && form.po && e.po === form.po);
+    if (poDuplicada) {
+      alert(`La Orden de Compra ${form.po} ya existe en el sistema.`);
+      return;
+    // Validación de PO duplicado
+    }
+    const poDuplicada = embarques.some(e => e.po && form.po && e.po === form.po);
+
+
+    if (poDuplicada) {
+      alert(`La Orden de Compra ${form.po} ya existe en el sistema.`);
+      return;
+    }
+
+
+    const estatus = calcularEstatus(form.llegada, form.invoice);
+
+    setEmbarques([...embarques, { ...form, estatus }]);
+    setEmbarques([...embarques, { ...form, estatus }]);
+    setForm({ id: "", po: "", destino: "", llegada: "", invoice: "" });
+  };
+
+  const eliminarEmbarque = (index) => {
+    const copia = [...embarques];
+    copia.splice(index, 1);
+    setEmbarques(copia);
+    copia.splice(index, 1);
+    setEmbarques(copia);
+  };
+
+  // Exportar a Excel (CSV)
+  const exportarExcel = () => {
+    if (embarques.length === 0) return;
+
+
+    const encabezados = ["ID Embarque", "PO", "Destino", "Llegada Laredo", "Invoice", "Estatus SLA"];
+  // Exportar a Excel (CSV)
+    const filas = embarques.map(e => [
+  const exportarExcel = () => {
+      e.id,
+    if (embarques.length === 0) return;
+      e.po,
+
+
+      e.destino,
+    const encabezados = ["ID Embarque", "PO", "Destino", "Llegada Laredo", "Invoice", "Estatus SLA"];
+      e.llegada,
+    const filas = embarques.map(e => [
+      e.invoice || "Pendiente",
+      e.id,
+      e.estatus
+      e.po,
+    ]);
+      e.destino,
+
+
+      e.llegada,
+    const csv = [encabezados, ...filas]
+      e.invoice || "Pendiente",
+      .map(fila => fila.map(campo => `"${campo}"`).join(","))
+      e.estatus
+      .join("
+    ]);
+");
+
+
+
+
+    const csv = [encabezados, ...filas]
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      .map(fila => fila.map(campo => `"${campo}"`).join(","))
+    const url = URL.createObjectURL(blob);
+      .join("
+    const link = document.createElement("a");
+");
+    link.href = url;
+
+
+    link.download = "Control_Maestro_Embarques.csv";
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    link.click();
+    const url = URL.createObjectURL(blob);
+  };
+    const link = document.createElement("a");
+
+
+    link.href = url;
+    link.download = "Control_Maestro_Embarques.csv";
+    link.click();
+  };
+
+
+  return (
+        <h1 className="text-2xl font-bold">Control Maestro de Embarques – SLA, Alertas y Eliminación</h1>
+        <Button variant="outline" onClick={exportarExcel}>
+    <div className="p-6 grid gap-6">
+          <Download className="mr-2 h-4 w-4" /> Exportar a Excel
+      <div className="flex justify-between items-center">
+        </Button>
+        <h1 className="text-2xl font-bold">Control Maestro de Embarques – SLA, Alertas y Eliminación</h1>
+      </div>
+        <Button variant="outline" onClick={exportarExcel}>
+          <Download className="mr-2 h-4 w-4" /> Exportar a Excel
+        </Button>
+      </div>
+      {/* ALERTAS */}
+      {alertas.length > 0 && (
+        <Card className="border-red-500">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 text-red-600 font-semibold">
+              <AlertTriangle /> Alertas Activas ({alertas.length})
+            </div>
+            <ul className="list-disc ml-6 mt-2 text-sm">
+              {alertas.map((a, i) => (
+                <li key={i}>Embarque {a.id} – {a.estatus}</li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* FORMULARIO */}
+      <Card>
+        <CardContent className="p-4 grid grid-cols-6 gap-2">
+          <Input placeholder="ID Embarque" value={form.id} onChange={e => setForm({ ...form, id: e.target.value })} />
+          <Input placeholder="Ciudad Destino" value={form.destino} onChange={e => setForm({ ...form, destino: e.target.value })} />
+          <Input placeholder="Orden de Compra (PO)" value={form.po} onChange={e => setForm({ ...form, po: e.target.value })} />
+          <Input placeholder="Ciudad Destino" value={form.destino} onChange={e => setForm({ ...form, destino: e.target.value })} />
+          <Input type="date" value={form.llegada} onChange={e => setForm({ ...form, llegada: e.target.value })} />
+          <Input type="date" value={form.invoice} onChange={e => setForm({ ...form, invoice: e.target.value })} />
+          <Button onClick={addEmbarque}><PlusCircle className="mr-2 h-4 w-4"/>Agregar</Button>
+        </CardContent>
+      </Card>
+
+      {/* TABLA */}
+      <Card>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ID</TableHead>
+                <TableHead>PO</TableHead>
+                <TableHead>Llegada Laredo                <TableHead>Destino</TableHead></TableHead>
+                <TableHead>Invoice</TableHead>
+                <TableHead>Estatus SLA</TableHead>
+                <TableHead>Acción</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {embarques.map((e, i) => (
+                <TableRow key={i} className={
+                  e.estatus === "FUERA DE SLA" ? "bg-red-100" :
+                  e.estatus === "RIESGO" ? "bg-yellow-100" : ""
+                }>
+                  <TableCell>{e.id}</TableCell>
+                  <TableCell>{e.po}</Tabl                  <TableCell>{e.destino}</TableCell>
+                  <TableCell>{e.lle                  <TableCell>{e.po}</TableCell>gada}</TableCell>
+                  <TableCell>{e.invoice || "Pendiente"}</TableCell>
+                  <TableCell className="font-semibold">{e.estatus}</TableCell>
+                  <TableCell>
+                    <Button size="sm" variant="destructive" onClick={() => eliminarEmbarque(i)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
